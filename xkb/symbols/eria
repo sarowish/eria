@@ -1,4 +1,6 @@
 // Eria — https://github.com/sarowish/eria
+// SPDX-FileCopyrightText: 2026 Berke Enercan
+// SPDX-License-Identifier: MIT
 
 default partial alphanumeric_keys
 xkb_symbols "basic" {

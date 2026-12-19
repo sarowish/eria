@@ -18,6 +18,8 @@ KEYSYMS = {
 
 def symbols():
     yield "// Eria — https://github.com/sarowish/eria"
+    yield "// SPDX-FileCopyrightText: 2026 Berke Enercan"
+    yield "// SPDX-License-Identifier: MIT"
     yield ""
     yield "default partial alphanumeric_keys"
     yield 'xkb_symbols "basic" {'
