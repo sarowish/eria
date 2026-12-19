@@ -12,7 +12,12 @@
         "aarch64-darwin"
       ];
 
-      image = eachSystem (
+      outputFiles = [
+        "eria.svg"
+        "xkb/symbols/eria"
+      ];
+
+      generated = eachSystem (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
@@ -21,10 +26,16 @@
             ps.fonttools
           ]);
         in
-        pkgs.runCommand "eria.svg" { } ''
-          ${python}/bin/python ${./generate.py} \
+        pkgs.runCommand "eria" { } ''
+          cp ${./layout.py} layout.py
+          cp ${./svg.py} svg.py
+          cp ${./xkb.py} xkb.py
+
+          mkdir -p "$out/xkb/symbols"
+          ${python}/bin/python svg.py \
             ${pkgs.jetbrains-mono}/share/fonts/truetype/JetBrainsMono-Medium.ttf \
-            ${pkgs.inter}/share/fonts/truetype/InterVariable.ttf > "$out"
+            ${pkgs.inter}/share/fonts/truetype/InterVariable.ttf > "$out/eria.svg"
+          ${pkgs.python3}/bin/python xkb.py > "$out/xkb/symbols/eria"
         ''
       );
     in
@@ -35,26 +46,43 @@
           pkgs = nixpkgs.legacyPackages.${system};
         in
         {
-          update-image = {
+          generate = {
             type = "app";
-            meta.description = "Regenerate eria.svg in the current directory";
+            meta.description = "Regenerate the Eria keyboard diagram and XKB symbols";
             program = toString (
-              pkgs.writeShellScript "update-image" ''
-                exec ${pkgs.coreutils}/bin/install -m 644 -T ${image.${system}} eria.svg
+              pkgs.writeShellScript "generate" ''
+                set -eu
+                for file in ${toString outputFiles}; do
+                  ${pkgs.coreutils}/bin/install -Dm644 -T "${generated.${system}}/$file" "$file"
+                done
               ''
             );
           };
         }
       );
 
-      checks = eachSystem (system: {
-        image = nixpkgs.legacyPackages.${system}.runCommand "check-eria-image" { } ''
-          if ! cmp ${./eria.svg} ${image.${system}}; then
-            echo 'Run nix run .#update-image to refresh eria.svg' >&2
-            exit 1
-          fi
-          touch "$out"
-        '';
-      });
+      checks = eachSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          generated = pkgs.runCommand "check-eria-generated" { } ''
+            for file in ${toString outputFiles}; do
+              if ! cmp "${./.}/$file" "${generated.${system}}/$file"; then
+                echo "Run nix run .#generate to refresh $file" >&2
+                exit 1
+              fi
+            done
+            touch "$out"
+          '';
+
+          xkb = pkgs.runCommand "check-eria-xkb" { } ''
+            ${pkgs.libxkbcommon}/bin/xkbcli compile-keymap \
+              --include ${./xkb} --include-defaults --layout eria --test
+            touch "$out"
+          '';
+        }
+      );
     };
 }

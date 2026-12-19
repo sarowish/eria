@@ -1,4 +1,4 @@
-"""Generate the Eria keyboard diagram with nix run .#update-image."""
+"""Generate the Eria keyboard diagram with nix run .#generate."""
 
 import sys
 import xml.etree.ElementTree as ET
@@ -6,11 +6,7 @@ import xml.etree.ElementTree as ET
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
 
-LAYOUT = (
-    "jluox'fdhw",
-    "eriaqycsntv",
-    "z,.;/gpmbk",
-)
+from layout import LAYOUT, SHIFT
 
 # Finger assignments follow physical positions. On the bottom row the left
 # ring finger starts at z, leaving three keys for the left index finger.
@@ -29,7 +25,8 @@ FINGERS = {
     "I": ("Right index", "#98c4f3", "#6f90b5"),
 }
 
-SHIFT = dict(zip("`1234567890-=[]\\',.;/", '~!@#$%^&*()_+{}|"<>:?', strict=True))
+US_SHIFT = dict(zip("`1234567890-=[]\\", "~!@#$%^&*()_+{}|", strict=True))
+SHIFTED_SYMBOLS = US_SHIFT | SHIFT
 
 STYLE = """
 .background { fill: #21292d }
@@ -152,9 +149,11 @@ def keyboard(svg, mono, sans):
             key = keycap(row, width, finger)
             key.set("transform", f"translate({x} 0)")
             center = width / 2
-            if text in SHIFT:
+            if text in SHIFTED_SYMBOLS:
                 label(key, mono, text, 42, center - 19, 74)
-                label(key, mono, SHIFT[text], 31, center + 19, 37, style="shift")
+                label(
+                    key, mono, SHIFTED_SYMBOLS[text], 31, center + 19, 37, style="shift"
+                )
             elif len(text) == 1:
                 label(key, mono, text, 46, center, 58)
             elif text:
